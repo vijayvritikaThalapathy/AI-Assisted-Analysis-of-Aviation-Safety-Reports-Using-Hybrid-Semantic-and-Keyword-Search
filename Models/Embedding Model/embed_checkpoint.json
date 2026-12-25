@@ -1,0 +1,23 @@
+{
+  "collection": "aviation_reports",
+  "sources": {
+    "NTSB": {
+      "last_id": "{\"$oid\": \"6b21fec82e1b1bf9f926eec5\"}",
+      "reports": 10000,
+      "chunks": 30622,
+      "done": true
+    },
+    "SDR": {
+      "last_id": "{\"$oid\": \"6b21fed96b3f5264bc35b2a1\"}",
+      "reports": 67654,
+      "chunks": 67768,
+      "done": true
+    },
+    "ASRS": {
+      "last_id": "{\"$oid\": \"6b21feb4f3ab7e9ebc143679\"}",
+      "reports": 111492,
+      "chunks": 210318,
+      "done": true
+    }
+  }
+}
