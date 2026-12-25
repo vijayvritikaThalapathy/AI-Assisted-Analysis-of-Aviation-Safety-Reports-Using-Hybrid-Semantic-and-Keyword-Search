@@ -14,36 +14,39 @@ Our main goal focuses on technical aviation analysts (our end users or customers
 
 ## Steps and code explanation.
 
+### Mke sure that you setup your MongoDB connection properly. Use connection_compass.py file to make the appropriate changes
+
 ### Step1:
 
 #### Datasets:
 
 **ASRS_Raw_Dataset** - Parquet file (Aviation Safety Reporting System) - centered around Europe aviation accidents
 
-- **Path:** `Backend\Data\Datasets\Dataset1\Raw unclean version\ASRS-raw-dataset-aviation-safety.parquet`
+- **Path:** `Data\Datasets\Dataset1\Raw unclean version\ASRS-raw-dataset-aviation-safety.parquet`
 - **Source:** https://asrs.arc.nasa.gov/
 
 This dataset contains 111k records pertainaing to aviation data. There are abbreivations in this file that may be difficult to understand.
 For reference i have attached a file detailing the abbrievations for this dataset.
 
-- **Path:** `Backend\Data\Datasets\Dataset1\Raw unclean version\ASRS abbreviations and important columns.xlsx`
+- **Path:** `Data\Datasets\Dataset1\Raw unclean version\ASRS abbreviations and important columns.xlsx`
 
 > **Note:** this dataset was NOT TAKEN from Kaggle
 
 **NTSB Dataset** - Json File (National Transportation Safety Board) - centered around USA incidents and authorized by U.S. Federal Aviation Administration (FAA)
 
-- **Path:** `Backend\Data\Datasets\Dataset2\carol_investigations_data.json`
+- **Path:** `Data\Datasets\Dataset2\carol_investigations_data.json`
 - **Source:** https://www.ntsb.gov/
 
 This dataset contains 10k records.
 
 **SDR Datset** - CSV File (Severe Difficulty Report) - centered around USA aviation accidents
 
-- **Path:** `Backend\Data\Datasets\Dataset3\SDR-2025.csv`
+- **Path:** `Data\Datasets\Dataset3\SDR-2025.csv`
 - **Source:** https://sdrs.faa.gov/
 
 This dataset has 68k records
 
+  Place all raw datasets in a dedicated subfolder within the Data directory
 ---
 
 ### Step2:
@@ -56,7 +59,7 @@ This dataset has 68k records
 
 We are did not directly import the data into MongoDB Compass
 
-- **MongoDB setup file path :** `Backend\Data\MongoDB Storage\Mongodb_setup.py`
+- **MongoDB setup file path :** `Data\MongoDB Storage\Mongodb_setup.py`
 
 **Common problem faced while loading all datasets:**
 
@@ -74,16 +77,16 @@ We are did not directly import the data into MongoDB Compass
 So, we will load the raw dataset into pandas dataframe and remove these unnecessary things.
 We then load the data into MongoDB using pymongo driver through pandas dataframe and insert the data.
 
-- **Path:** `Backend\Data\MongoDB Storage\asrs_mongodb.py`
+- **Path:** `Data\MongoDB Storage\asrs_mongodb.py`
 
 **For NTSB :** we had no issues while loading the raw data to MongoDB
 MongoDB accepts json files with no issues,
 
-- **Path:** `Backend\Data\MongoDB Storage\ntsb_mongodb.py`
+- **Path:** `Data\MongoDB Storage\ntsb_mongodb.py`
 
 **For SDR :** datetime columns were causing problem. We solved it through pandas dataframe and then loaded the raw data into MongoDB.
 
-- **Path:** `Backend\Data\MongoDB Storage\sdr_mongodb.py`
+- **Path:** `Data\MongoDB Storage\sdr_mongodb.py`
 
 ---
 
@@ -99,7 +102,7 @@ The data was imprted from MongoDB and then stored in pandas dataframe from mongo
 
 The cleaned data was then exported from pandas dataframe to new database and new collection
 
-- **Path:** `Backend\Data\Data Cleaning\asrs_clean.py`
+- **Path:** `Data\Data Cleaning\asrs_clean.py`
 
 **For NTSB Data:**
 The data was imprted from MongoDB and then stored in pandas dataframe from mongodb and then cleaned.
@@ -108,13 +111,13 @@ The data was imprted from MongoDB and then stored in pandas dataframe from mongo
 
 We removed them and then exported them from pandas dataframe to new collection.
 
-- **Path:** `Backend\Data\Data Cleaning\ntsb_clean.py`
+- **Path:** `Data\Data Cleaning\ntsb_clean.py`
 
 **For SDR Data:**
 The data was imprted from MongoDB and then stored in pandas dataframe from mongodb and then cleaned.
 Unwanted columns were removed and columns that were unrelated to aviation data (rows and columns related to other modes of transportation) were removed and then exported them from pandas dataframe to new collection in mongodb
 
-- **Path:** `Backend\Data\Data Cleaning\sdr_clean.py`
+- **Path:** `Data\Data Cleaning\sdr_clean.py`
 
 **Common Note for all datasets:** we added specialize identifiers in the data collections using MongoDB shell -
 
@@ -141,7 +144,7 @@ Embeddin Model Source : https://huggingface.co/mixedbread-ai/mxbai-embed-xsmall-
 We used **mxbai-embed-xsmall-v1** model for embedding and stored the generated embeddings in Milvus cluster.
 We imported the data through hugging face. It was pretraining embbeding model. Primary reason for this choice was due to small model size, laptop cpu compatible. This process was done using sentence-transformer library.
 
-- **Path :** `Backend\Models\Embedding Model\embedding_model.py`
+- **Path :** `Models\Embedding Model\embedding_model.py`
 
 **Embedding pipeline:**
 
@@ -171,19 +174,19 @@ Two indexes were used - AUTOINDEX and cosine on each dense and sparse vector
 
 Our Embedding model took a lot of time to generate embeddings (17 hrs) because it was handling 200k reports/rows of data.
 
-**Shortcut used to solve this problem ( we didnt have patience to wait):**
+**Shortcut used to solve this problem:**
 
 We used google colab TPU to make the process faster.
-We downloaded the colab-vs code extension. So, we exported the remaining data to google drive. Reports that were not embedded were stored in ASRS_remianing.jsonl.gz (Path: `Backend\Models\Embedding Model\ASRS_remaining.jsonl.gz`).
-We read and stored the ZILIZ TOKEN and ZILIZ URI were stored in colab secrets and we then, copied the embed_to_milvus.py (PATH: `Backend\Models\Embedding Model\embed_to_milvus.py`) to a code snippet - (minor changes were made - we had to install packages) and and ran that whole file in a code snippet using Google TPU. Colab was used here.
+We downloaded the colab-vs code extension. So, we exported the remaining data to google drive. Reports that were not embedded were stored in a separate file.
+We read and stored the ZILIZ TOKEN and ZILIZ URI were stored in colab secrets and we then, copied the embed_to_milvus.py (PATH: `Models\Embedding Model\embed_to_milvus.py`) to a code snippet - (minor changes were made - we had to install packages) and and ran that whole file in a code snippet using Google TPU. Colab was used here.
 
-**Result :** it took 10 mins for the whole process to finish - Sorry sir! (Objective achieved)
+**Result :** it took 10 mins for the whole process to finish
 
 > **Note:** we only used Google TPU to generate the embeddings - thats it...nowhere else was it used.
 
 > **Note:** AI was used in embed_to_milvus.py file. Sir, to be frank at this point our minds were gone, beyond saving sir, so sir we used AI in this file only. Sorry sir, we know that we should not use AI but we couldnt resist sir. It was too hard to do it on our own
 > AI was used from line 337 in the code.
-> Path: `Backend\Models\Embedding Model\embed_to_milvus.py`
+> Path: `Models\Embedding Model\embed_to_milvus.py`
 
 #### Algorithms used in this project:
 
@@ -203,11 +206,11 @@ The streamlit dashboard template was taken from a source called Nicholas Renotte
 
 - **Source :** https://youtu.be/XctooiH0moI?si=vnIRWAe0vVpU2lqs
 - **Github :** https://github.com/nicknochnack/FullStackWatsonx
-- **Model used :** Qwen3-1.7B
+- **Model used :** Qwen3-1.7B (once we run the chatbot_app.py file, the Qwen Model will be downlaoded automatically within that sun-directory itself)
 
 It was imported from Hugging Face and it was a pre-trained LLM model. Since, it was already trained and we only needed LLM for text summarization (turns the retrieved reports into a readable answer and It doesn't search)
 
-- **Path :** `Backend\Models\Chatbot\chatbot_app.py`
+- **Path :** `Models\Chatbot\chatbot_app.py`
 
 > **Note :** AI was used here for caching the resouces in the code file from line 56 to line 100
 
@@ -218,8 +221,8 @@ It was imported from Hugging Face and it was a pre-trained LLM model. Since, it 
 **Create and Activate your virtual environment**
 
 ```powershell
-python -m venv PAI_Env
-.\PAI_Env\Scripts\Activate.ps1
+python -m venv PAI_Env   # create your own virtual environment 
+.\PAI_Env\Scripts\Activate.ps1  # Activate your virtual Environment
 ```
 
 **Install all the packages:**
@@ -253,7 +256,7 @@ python sdr_clean.py
 **Embedding:** create an account with Milvus vector database and create a cluster.
 
 ```powershell
-setx ZILLIZ_URI 'https://in03-4c605a1c183be1e.serverless.aws-eu-central-1.cloud.zilliz.com'
+setx ZILLIZ_URI 'set-your-own-ziliz-url'
 setx ZILLIZ_TOKEN 'your-api-key-or-username:password'
 python embedding_model.py
 python test_milvus_connection.py
@@ -261,7 +264,7 @@ python embed_to_milvus.py --benchmark
 python embed_to_milvus.py
 ```
 
-- `python embed_to_milvus.py --benchmark` - measures time taken to  run the code
+- `python embed_to_milvus.py --benchmark`   - measures time taken to  run the code
 - `python embed_to_milvus.py` - takes 17 hrs, use google TPU  to fasten the process.
 
 **Chatbot:**
